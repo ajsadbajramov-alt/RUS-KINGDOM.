@@ -18,7 +18,7 @@ ARKBuildingActor::ARKBuildingActor()
     }
 
     BuildingMesh->SetCollisionProfileName(TEXT("BlockAll"));
-    BuildingMesh->SetMobility(EComponentMobility::Static);
+    BuildingMesh->SetMobility(EComponentMobility::Movable);
 }
 
 void ARKBuildingActor::InitializeBuilding(
