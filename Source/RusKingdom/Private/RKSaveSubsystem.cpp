@@ -3,6 +3,7 @@
 #include "RKSaveGameData.h"
 #include "RKResourceSubsystem.h"
 #include "RKBuildingSubsystem.h"
+#include "RKSettlementSimulationSubsystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 
@@ -18,7 +19,8 @@ bool URKSaveSubsystem::SaveCurrentGame()
 
     URKResourceSubsystem* Resources = GetGameInstance()->GetSubsystem<URKResourceSubsystem>();
     URKBuildingSubsystem* Buildings = World->GetSubsystem<URKBuildingSubsystem>();
-    if (!Resources || !Buildings)
+    URKSettlementSimulationSubsystem* Simulation = World->GetSubsystem<URKSettlementSimulationSubsystem>();
+    if (!Resources || !Buildings || !Simulation)
     {
         return false;
     }
@@ -34,6 +36,8 @@ bool URKSaveSubsystem::SaveCurrentGame()
     SaveData->SavedAt = FDateTime::UtcNow();
     Resources->GetSnapshot(SaveData->Resources);
     Buildings->ExportBuildings(SaveData->Buildings);
+    SaveData->Population = Simulation->GetPopulation();
+    SaveData->DayCount = Simulation->GetDayCount();
 
     if (!UGameplayStatics::SaveGameToSlot(SaveData, SaveSlotName, SaveUserIndex))
     {
@@ -54,7 +58,8 @@ bool URKSaveSubsystem::LoadCurrentGame()
 
     URKResourceSubsystem* Resources = GetGameInstance()->GetSubsystem<URKResourceSubsystem>();
     URKBuildingSubsystem* Buildings = World->GetSubsystem<URKBuildingSubsystem>();
-    if (!Resources || !Buildings)
+    URKSettlementSimulationSubsystem* Simulation = World->GetSubsystem<URKSettlementSimulationSubsystem>();
+    if (!Resources || !Buildings || !Simulation)
     {
         return false;
     }
@@ -68,6 +73,7 @@ bool URKSaveSubsystem::LoadCurrentGame()
 
     Resources->SetSnapshot(SaveData->Resources);
     Buildings->ReplaceBuildings(SaveData->Buildings);
+    Simulation->RestoreState(SaveData->Population, SaveData->DayCount);
 
     OnLoadCompleted.Broadcast();
     return true;
