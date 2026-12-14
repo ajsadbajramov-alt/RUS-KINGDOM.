@@ -149,7 +149,8 @@ bool URKBuildingSubsystem::CanPlaceBuilding(ERKBuildingType Type, FVector WorldL
     }
 
     TArray<FIntPoint> Cells;
-    return GetOccupiedCells(Definition, WorldLocation, Cells, YawDegrees) && IsAreaFree(Cells);
+    const float SnappedYaw = FMath::GridSnap(YawDegrees, 90.0f);
+    return GetOccupiedCells(Definition, WorldLocation, Cells, SnappedYaw) && IsAreaFree(Cells);
 }
 
 ARKBuildingActor* URKBuildingSubsystem::TryPlaceBuilding(
@@ -163,8 +164,9 @@ ARKBuildingActor* URKBuildingSubsystem::TryPlaceBuilding(
         return nullptr;
     }
 
+    const float SnappedYaw = FMath::GridSnap(YawDegrees, 90.0f);
     TArray<FIntPoint> Cells;
-    if (!GetOccupiedCells(Definition, WorldLocation, Cells, YawDegrees) || !IsAreaFree(Cells))
+    if (!GetWorld() || !GetOccupiedCells(Definition, WorldLocation, Cells, SnappedYaw) || !IsAreaFree(Cells))
     {
         return nullptr;
     }
@@ -181,7 +183,7 @@ ARKBuildingActor* URKBuildingSubsystem::TryPlaceBuilding(
 
     const FVector Snapped = SnapLocationToGrid(WorldLocation);
     const FTransform SpawnTransform(
-        FRotator(0.0f, YawDegrees, 0.0f),
+        FRotator(0.0f, SnappedYaw, 0.0f),
         Snapped,
         FVector::OneVector);
 
@@ -448,4 +450,50 @@ int32 URKBuildingSubsystem::GetWorkersAssignedTo(FGuid BuildingId) const
         }
     }
     return 0;
+}
+
+void URKBuildingSubsystem::ClampWorkerAssignments(int32 TotalPopulation)
+{
+    int32 RemainingWorkers = FMath::Max(0, TotalPopulation);
+    for (ARKBuildingActor* Building : PlacedBuildings)
+    {
+        if (!IsValid(Building))
+        {
+            continue;
+        }
+
+        const bool bCanEmploy =
+            Building->BuildingType == ERKBuildingType::LumberCamp ||
+            Building->BuildingType == ERKBuildingType::Farm ||
+            Building->BuildingType == ERKBuildingType::Quarry;
+
+        if (!bCanEmploy)
+        {
+            Building->SetAssignedWorkers(0);
+            continue;
+        }
+
+        const int32 KeptWorkers = FMath::Min(Building->AssignedWorkers, RemainingWorkers);
+        Building->SetAssignedWorkers(KeptWorkers);
+        RemainingWorkers -= KeptWorkers;
+    }
+}
+
+int32 URKBuildingSubsystem::GetHousingCapacityBonus() const
+{
+    int32 Bonus = 0;
+    for (const ARKBuildingActor* Building : PlacedBuildings)
+    {
+        if (!IsValid(Building))
+        {
+            continue;
+        }
+
+        FRKBuildingDefinition Definition;
+        if (GetDefinition(Building->BuildingType, Definition))
+        {
+            Bonus += FMath::Max(0, Definition.HousingCapacity);
+        }
+    }
+    return Bonus;
 }
