@@ -284,6 +284,7 @@ void URKBuildingSubsystem::ExportBuildings(TArray<FRKBuildingSaveData>& OutBuild
         Data.Type = Building->BuildingType;
         Data.Transform = Building->GetActorTransform();
         Data.BuildingId = Building->BuildingId;
+        Data.AssignedWorkers = Building->AssignedWorkers;
         OutBuildings.Add(Data);
     }
 }
@@ -306,6 +307,7 @@ ARKBuildingActor* URKBuildingSubsystem::SpawnFromSave(const FRKBuildingSaveData&
     Building->InitializeBuilding(
         Definition,
         Data.BuildingId.IsValid() ? Data.BuildingId : FGuid::NewGuid());
+    Building->SetAssignedWorkers(Data.AssignedWorkers);
     RegisterActor(Building);
     return Building;
 }
@@ -373,4 +375,72 @@ void URKBuildingSubsystem::RebuildOccupancy()
             }
         }
     }
+}
+
+bool URKBuildingSubsystem::AssignWorkers(
+    FGuid BuildingId,
+    int32 WorkerCount,
+    int32 TotalPopulation)
+{
+    if (WorkerCount < 0 || TotalPopulation < 0)
+    {
+        return false;
+    }
+
+    ARKBuildingActor* Target = nullptr;
+    for (ARKBuildingActor* Building : PlacedBuildings)
+    {
+        if (IsValid(Building) && Building->BuildingId == BuildingId)
+        {
+            Target = Building;
+            break;
+        }
+    }
+
+    if (!Target)
+    {
+        return false;
+    }
+
+    if (Target->BuildingType != ERKBuildingType::LumberCamp &&
+        Target->BuildingType != ERKBuildingType::Farm &&
+        Target->BuildingType != ERKBuildingType::Quarry)
+    {
+        return false;
+    }
+
+    const int32 CurrentTotal = GetAssignedWorkerCount();
+    const int32 AvailableWithoutTarget = CurrentTotal - Target->AssignedWorkers;
+    if (WorkerCount > TotalPopulation - AvailableWithoutTarget)
+    {
+        return false;
+    }
+
+    Target->SetAssignedWorkers(WorkerCount);
+    return true;
+}
+
+int32 URKBuildingSubsystem::GetAssignedWorkerCount() const
+{
+    int32 Total = 0;
+    for (const ARKBuildingActor* Building : PlacedBuildings)
+    {
+        if (IsValid(Building))
+        {
+            Total += FMath::Max(0, Building->AssignedWorkers);
+        }
+    }
+    return Total;
+}
+
+int32 URKBuildingSubsystem::GetWorkersAssignedTo(FGuid BuildingId) const
+{
+    for (const ARKBuildingActor* Building : PlacedBuildings)
+    {
+        if (IsValid(Building) && Building->BuildingId == BuildingId)
+        {
+            return Building->AssignedWorkers;
+        }
+    }
+    return 0;
 }
