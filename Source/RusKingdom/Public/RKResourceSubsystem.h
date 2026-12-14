@@ -17,10 +17,10 @@ struct FRKResourceAmount
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resources")
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Resources")
     ERKResourceType Type = ERKResourceType::Wood;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resources", meta = (ClampMin = "0"))
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Resources", meta = (ClampMin = "0"))
     int32 Amount = 0;
 };
 
@@ -58,6 +58,12 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "Resources")
     void ResetToStartingStock();
+
+    UFUNCTION(BlueprintCallable, Category = "Resources|Save")
+    void GetSnapshot(TArray<FRKResourceAmount>& OutSnapshot) const;
+
+    UFUNCTION(BlueprintCallable, Category = "Resources|Save")
+    void SetSnapshot(const TArray<FRKResourceAmount>& Snapshot);
 
 private:
     UPROPERTY()
