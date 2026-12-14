@@ -23,4 +23,10 @@ public:
 
     UPROPERTY(SaveGame, BlueprintReadWrite, Category = "Save")
     TArray<FRKBuildingSaveData> Buildings;
+
+    UPROPERTY(SaveGame, BlueprintReadWrite, Category = "Save")
+    int32 Population = 4;
+
+    UPROPERTY(SaveGame, BlueprintReadWrite, Category = "Save")
+    int32 DayCount = 0;
 };
