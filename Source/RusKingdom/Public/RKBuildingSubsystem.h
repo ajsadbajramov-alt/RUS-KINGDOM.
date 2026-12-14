@@ -46,6 +46,15 @@ public:
     UFUNCTION(BlueprintPure, Category = "Buildings")
     int32 GetBuildingCount(ERKBuildingType Type) const;
 
+    UFUNCTION(BlueprintCallable, Category = "Buildings|Workers")
+    bool AssignWorkers(FGuid BuildingId, int32 WorkerCount, int32 TotalPopulation);
+
+    UFUNCTION(BlueprintPure, Category = "Buildings|Workers")
+    int32 GetAssignedWorkerCount() const;
+
+    UFUNCTION(BlueprintPure, Category = "Buildings|Workers")
+    int32 GetWorkersAssignedTo(FGuid BuildingId) const;
+
     void ExportBuildings(TArray<FRKBuildingSaveData>& OutBuildings) const;
     void ReplaceBuildings(const TArray<FRKBuildingSaveData>& Buildings);
 
