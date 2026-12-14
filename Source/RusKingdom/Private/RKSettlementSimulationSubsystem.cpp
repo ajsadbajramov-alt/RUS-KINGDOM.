@@ -47,7 +47,7 @@ int32 URKSettlementSimulationSubsystem::GetHousingCapacity() const
     const URKBuildingSubsystem* Buildings = GetWorld()
         ? GetWorld()->GetSubsystem<URKBuildingSubsystem>()
         : nullptr;
-    return 4 + (Buildings ? Buildings->GetBuildingCount(ERKBuildingType::House) * 4 : 0);
+    return 4 + (Buildings ? Buildings->GetHousingCapacityBonus() : 0);
 }
 
 float URKSettlementSimulationSubsystem::GetDayProgress() const
@@ -87,6 +87,7 @@ void URKSettlementSimulationSubsystem::AdvanceDay()
         return;
     }
 
+    Buildings->ClampWorkerAssignments(Population);
     TArray<FRKBuildingSaveData> Placed;
     Buildings->ExportBuildings(Placed);
 
@@ -142,6 +143,7 @@ void URKSettlementSimulationSubsystem::AdvanceDay()
         ConsecutiveSurplusDays = 0;
     }
 
+    Buildings->ClampWorkerAssignments(Population);
     DayCount = FMath::Min(DayCount + 1, MAX_int32);
     OnDayAdvanced.Broadcast(DayCount, Population);
 }
