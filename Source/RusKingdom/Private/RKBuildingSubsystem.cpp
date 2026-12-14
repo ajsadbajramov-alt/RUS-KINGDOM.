@@ -95,7 +95,8 @@ FVector URKBuildingSubsystem::SnapLocationToGrid(FVector WorldLocation) const
 bool URKBuildingSubsystem::GetOccupiedCells(
     const FRKBuildingDefinition& Definition,
     FVector WorldLocation,
-    TArray<FIntPoint>& OutCells) const
+    TArray<FIntPoint>& OutCells,
+    float YawDegrees) const
 {
     OutCells.Reset();
 
@@ -109,13 +110,17 @@ bool URKBuildingSubsystem::GetOccupiedCells(
     const FVector Snapped = SnapLocationToGrid(WorldLocation);
     const int32 CenterX = FMath::RoundToInt((Snapped.X - GridOrigin.X) / GridCellSize);
     const int32 CenterY = FMath::RoundToInt((Snapped.Y - GridOrigin.Y) / GridCellSize);
-    const int32 StartX = -(Definition.FootprintX / 2);
-    const int32 StartY = -(Definition.FootprintY / 2);
+    const float NormalizedYaw = FMath::Abs(FMath::Fmod(YawDegrees, 180.0f));
+    const bool bQuarterTurn = FMath::IsNearlyEqual(NormalizedYaw, 90.0f, 0.1f);
+    const int32 SizeX = bQuarterTurn ? Definition.FootprintY : Definition.FootprintX;
+    const int32 SizeY = bQuarterTurn ? Definition.FootprintX : Definition.FootprintY;
+    const int32 StartX = -(SizeX / 2);
+    const int32 StartY = -(SizeY / 2);
 
-    OutCells.Reserve(Definition.FootprintX * Definition.FootprintY);
-    for (int32 X = 0; X < Definition.FootprintX; ++X)
+    OutCells.Reserve(SizeX * SizeY);
+    for (int32 X = 0; X < SizeX; ++X)
     {
-        for (int32 Y = 0; Y < Definition.FootprintY; ++Y)
+        for (int32 Y = 0; Y < SizeY; ++Y)
         {
             OutCells.Add(FIntPoint(CenterX + StartX + X, CenterY + StartY + Y));
         }
@@ -135,7 +140,7 @@ bool URKBuildingSubsystem::IsAreaFree(const TArray<FIntPoint>& Cells) const
     return true;
 }
 
-bool URKBuildingSubsystem::CanPlaceBuilding(ERKBuildingType Type, FVector WorldLocation) const
+bool URKBuildingSubsystem::CanPlaceBuilding(ERKBuildingType Type, FVector WorldLocation, float YawDegrees) const
 {
     FRKBuildingDefinition Definition;
     if (!GetDefinition(Type, Definition))
@@ -144,7 +149,7 @@ bool URKBuildingSubsystem::CanPlaceBuilding(ERKBuildingType Type, FVector WorldL
     }
 
     TArray<FIntPoint> Cells;
-    return GetOccupiedCells(Definition, WorldLocation, Cells) && IsAreaFree(Cells);
+    return GetOccupiedCells(Definition, WorldLocation, Cells, YawDegrees) && IsAreaFree(Cells);
 }
 
 ARKBuildingActor* URKBuildingSubsystem::TryPlaceBuilding(
@@ -159,7 +164,7 @@ ARKBuildingActor* URKBuildingSubsystem::TryPlaceBuilding(
     }
 
     TArray<FIntPoint> Cells;
-    if (!GetOccupiedCells(Definition, WorldLocation, Cells) || !IsAreaFree(Cells))
+    if (!GetOccupiedCells(Definition, WorldLocation, Cells, YawDegrees) || !IsAreaFree(Cells))
     {
         return nullptr;
     }
@@ -231,7 +236,7 @@ bool URKBuildingSubsystem::RemoveBuilding(FGuid BuildingId, bool bRefundHalfCost
         if (bRefundHalfCost)
         {
             FRKBuildingDefinition Definition;
-            UGameInstance* GameInstance = GetWorld()->GetGameInstance();
+            UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
             URKResourceSubsystem* Resources = GameInstance
                 ? GameInstance->GetSubsystem<URKResourceSubsystem>()
                 : nullptr;
@@ -336,7 +341,7 @@ void URKBuildingSubsystem::ReplaceBuildings(const TArray<FRKBuildingSaveData>& B
         FRKBuildingDefinition Definition;
         TArray<FIntPoint> Cells;
         if (GetDefinition(Data.Type, Definition) &&
-            GetOccupiedCells(Definition, Data.Transform.GetLocation(), Cells) &&
+            GetOccupiedCells(Definition, Data.Transform.GetLocation(), Cells, Data.Transform.Rotator().Yaw) &&
             IsAreaFree(Cells))
         {
             for (const FIntPoint& Cell : Cells)
@@ -367,7 +372,7 @@ void URKBuildingSubsystem::RebuildOccupancy()
         FRKBuildingDefinition Definition;
         TArray<FIntPoint> Cells;
         if (GetDefinition(Building->BuildingType, Definition) &&
-            GetOccupiedCells(Definition, Building->GetActorLocation(), Cells))
+            GetOccupiedCells(Definition, Building->GetActorLocation(), Cells, Building->GetActorRotation().Yaw))
         {
             for (const FIntPoint& Cell : Cells)
             {
