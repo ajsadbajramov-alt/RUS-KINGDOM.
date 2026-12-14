@@ -51,4 +51,7 @@ struct FRKBuildingSaveData
 
     UPROPERTY(SaveGame, BlueprintReadWrite, Category = "Save")
     FGuid BuildingId;
+
+    UPROPERTY(SaveGame, BlueprintReadWrite, Category = "Save")
+    int32 AssignedWorkers = 0;
 };
