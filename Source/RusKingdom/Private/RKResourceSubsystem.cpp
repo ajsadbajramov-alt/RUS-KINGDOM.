@@ -104,3 +104,44 @@ void URKResourceSubsystem::BroadcastChange(ERKResourceType Type)
 {
     OnResourceChanged.Broadcast(Type, GetAmount(Type));
 }
+
+void URKResourceSubsystem::GetSnapshot(TArray<FRKResourceAmount>& OutSnapshot) const
+{
+    OutSnapshot.Reset();
+    OutSnapshot.Reserve(3);
+
+    const ERKResourceType ResourceTypes[] =
+    {
+        ERKResourceType::Wood,
+        ERKResourceType::Food,
+        ERKResourceType::Stone
+    };
+
+    for (const ERKResourceType Type : ResourceTypes)
+    {
+        FRKResourceAmount Item;
+        Item.Type = Type;
+        Item.Amount = GetAmount(Type);
+        OutSnapshot.Add(Item);
+    }
+}
+
+void URKResourceSubsystem::SetSnapshot(const TArray<FRKResourceAmount>& Snapshot)
+{
+    TMap<ERKResourceType, int32> NewStock;
+    for (const FRKResourceAmount& Item : Snapshot)
+    {
+        if (Item.Amount < 0)
+        {
+            continue;
+        }
+
+        const int64 Combined = static_cast<int64>(NewStock.FindRef(Item.Type)) + Item.Amount;
+        NewStock.Add(Item.Type, static_cast<int32>(FMath::Min<int64>(Combined, MAX_int32)));
+    }
+
+    Stock = MoveTemp(NewStock);
+    BroadcastChange(ERKResourceType::Wood);
+    BroadcastChange(ERKResourceType::Food);
+    BroadcastChange(ERKResourceType::Stone);
+}
