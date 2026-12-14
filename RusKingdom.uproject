@@ -1,0 +1,9 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.7",
+  "Category": "Games",
+  "Description": "Historical settlement-building simulation set in medieval Rus.",
+  "Modules": [
+    { "Name": "RusKingdom", "Type": "Runtime", "LoadingPhase": "Default" }
+  ]
+}
