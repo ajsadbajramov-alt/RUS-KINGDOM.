@@ -37,3 +37,8 @@ void ARKBuildingActor::InitializeBuilding(
         static_cast<float>(Footprint.Y) * 2.0f,
         1.0f));
 }
+
+void ARKBuildingActor::SetAssignedWorkers(int32 WorkerCount)
+{
+    AssignedWorkers = FMath::Max(0, WorkerCount);
+}
