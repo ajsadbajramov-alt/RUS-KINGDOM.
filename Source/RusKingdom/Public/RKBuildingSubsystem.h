@@ -35,7 +35,7 @@ public:
     FVector SnapLocationToGrid(FVector WorldLocation) const;
 
     UFUNCTION(BlueprintPure, Category = "Buildings")
-    bool CanPlaceBuilding(ERKBuildingType Type, FVector WorldLocation) const;
+    bool CanPlaceBuilding(ERKBuildingType Type, FVector WorldLocation, float YawDegrees = 0.0f) const;
 
     UFUNCTION(BlueprintCallable, Category = "Buildings")
     ARKBuildingActor* TryPlaceBuilding(ERKBuildingType Type, FVector WorldLocation, float YawDegrees = 0.0f);
@@ -70,7 +70,8 @@ private:
     bool GetOccupiedCells(
         const FRKBuildingDefinition& Definition,
         FVector WorldLocation,
-        TArray<FIntPoint>& OutCells) const;
+        TArray<FIntPoint>& OutCells,
+        float YawDegrees = 0.0f) const;
 
     bool IsAreaFree(const TArray<FIntPoint>& Cells) const;
     void RegisterActor(ARKBuildingActor* Actor);
