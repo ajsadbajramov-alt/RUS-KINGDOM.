@@ -52,6 +52,12 @@ public:
     UFUNCTION(BlueprintPure, Category = "Buildings|Workers")
     int32 GetAssignedWorkerCount() const;
 
+    UFUNCTION(BlueprintCallable, Category = "Buildings|Workers")
+    void ClampWorkerAssignments(int32 TotalPopulation);
+
+    UFUNCTION(BlueprintPure, Category = "Buildings")
+    int32 GetHousingCapacityBonus() const;
+
     UFUNCTION(BlueprintPure, Category = "Buildings|Workers")
     int32 GetWorkersAssignedTo(FGuid BuildingId) const;
 
