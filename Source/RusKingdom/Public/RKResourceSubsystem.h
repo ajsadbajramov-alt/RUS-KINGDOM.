@@ -36,6 +36,8 @@ class RUSKINGDOM_API URKResourceSubsystem : public UGameInstanceSubsystem
     GENERATED_BODY()
 
 public:
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
     UPROPERTY(BlueprintAssignable, Category = "Resources")
     FRKResourceChanged OnResourceChanged;
 
